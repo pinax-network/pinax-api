@@ -412,6 +412,8 @@ const PERF_ROUTES: PerfRoute[] = [
     ...filterVariants('/v1/evm/transfers', 'evm', ['transfers'], BUDGET.filter, {
         transaction_id: (n) => getEvmExamples(n).transferTx,
         contract: (n) => getEvmExamples(n).contract,
+        // `address` reads the from- and to-direction minutes: budgeted like a single-direction filter.
+        address: (n) => getEvmExamples(n).fromAddress,
         from_address: (n) => getEvmExamples(n).fromAddress,
         to_address: (n) => getEvmExamples(n).toAddress,
     }),
@@ -425,6 +427,11 @@ const PERF_ROUTES: PerfRoute[] = [
         (n) => `contract=${getEvmExamples(n).contract}`
     ),
     lookup('/v1/evm/transfers/native', 'evm', ['transfers'], '', BUDGET.bare),
+    ...filterVariants('/v1/evm/transfers/native', 'evm', ['transfers'], BUDGET.filter, {
+        address: (n) => getEvmExamples(n).fromAddress,
+        from_address: (n) => getEvmExamples(n).fromAddress,
+        to_address: (n) => getEvmExamples(n).fromAddress,
+    }),
 
     // ── SVM Transfers ────────────────────────────────────────────────────────
     ...timeBlockVariants('/v1/svm/transfers', 'svm', ['transfers'], BUDGET.bare, BUDGET.singleBound, BUDGET.bounded),
@@ -432,6 +439,9 @@ const PERF_ROUTES: PerfRoute[] = [
         signature: SVM_TRANSACTION_TRANSFER_EXAMPLE,
         mint: SVM_MINT_WSOL_EXAMPLE,
         authority: SVM_OWNER_USER_EXAMPLE,
+        address: SVM_TOKEN_ACCOUNT_PUMP_EXAMPLE,
+        source: SVM_TOKEN_ACCOUNT_PUMP_EXAMPLE,
+        destination: SVM_TOKEN_ACCOUNT_PUMP_EXAMPLE,
     }),
     ...timeBlockVariants(
         '/v1/svm/transfers',

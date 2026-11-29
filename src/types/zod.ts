@@ -357,6 +357,20 @@ export const evmAddressSchema = evmAddress.meta({
     example: EVM_ADDRESS_VITALIK_EXAMPLE,
 });
 
+// Transfer direction filters (`/v1/evm/transfers`, `/v1/evm/transfers/native`)
+export const evmTransferAddressSchema = evmAddressSchema.meta({
+    description:
+        'Filter by address as sender or receiver (`from` OR `to`); a self-transfer is returned once. Combined with `from_address` / `to_address` as AND.',
+});
+
+export const evmTransferFromAddressSchema = evmAddressSchema.meta({
+    description: 'Filter by sender address (`from`)',
+});
+
+export const evmTransferToAddressSchema = evmAddressSchema.meta({
+    description: 'Filter by receiver address (`to`)',
+});
+
 export const evmPoolSchema = z
     .union([evmAddress, evmTransaction])
     .transform((addr) => addr.toLowerCase())
@@ -393,6 +407,17 @@ export const svmOwnerSchema = svmAddress.meta({
 
 export const svmTokenAccountSchema = svmAddress.meta({
     description: 'Filter by token account address',
+});
+
+// Transfer side filters (`/v1/svm/transfers`, `/v1/svm/transfers/native`)
+export const svmTransferTokenAccountSchema = svmTokenAccountSchema.meta({
+    description:
+        'Filter by token account (not owner wallet) as source or destination (`source` OR `destination`); a self-transfer is returned once. Combined with `source` / `destination` as AND.',
+});
+
+export const svmTransferAccountSchema = svmTokenAccountSchema.meta({
+    description:
+        'Filter by account as source or destination (`source` OR `destination`); a self-transfer is returned once. Combined with `source` / `destination` as AND.',
 });
 
 export const svmMintSchema = svmAddress.meta({

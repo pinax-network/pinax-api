@@ -13,6 +13,9 @@ import {
     evmAddressSchema,
     evmNetworkIdSchema,
     evmTransactionSchema,
+    evmTransferAddressSchema,
+    evmTransferFromAddressSchema,
+    evmTransferToAddressSchema,
     timestampSchema,
 } from '../../types/zod.js';
 import { validatorHook, withErrorResponses } from '../../utils.js';
@@ -28,9 +31,14 @@ const querySchema = createQuerySchema({
         optional: true,
         meta: { example: '0xd671e7314849d87f852c3674fd98157f1faf512364640c37ea38e997f67bd088' },
     },
-    // address: { schema: evmAddressSchema, batched: true, default: '' },
-    from_address: { schema: evmAddressSchema, batched: true, optional: true },
-    to_address: { schema: evmAddressSchema, batched: true, optional: true, meta: { example: EVM_ADDRESS_TO_EXAMPLE } },
+    address: { schema: evmTransferAddressSchema, batched: true, optional: true },
+    from_address: { schema: evmTransferFromAddressSchema, batched: true, optional: true },
+    to_address: {
+        schema: evmTransferToAddressSchema,
+        batched: true,
+        optional: true,
+        meta: { example: EVM_ADDRESS_TO_EXAMPLE },
+    },
 
     start_time: { schema: timestampSchema, optional: true },
     end_time: { schema: timestampSchema, optional: true },

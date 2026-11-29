@@ -144,6 +144,36 @@ const SINGLE_FILTER_ROUTE_CASES = [
     },
 ] as const;
 
+const ADDRESS_FILTER_ROUTE_CASES = [
+    {
+        chain: 'EVM',
+        path: '/v1/evm/transfers',
+        requires: () => hasEvmTransfers,
+        network: () => evmNetwork,
+        value: EVM_ADDRESS_VITALIK_EXAMPLE,
+        sides: ['from', 'to'],
+        singleSideParams: ['from_address', 'to_address'],
+    },
+    {
+        chain: 'EVM',
+        path: '/v1/evm/transfers/native',
+        requires: () => hasEvmTransfers,
+        network: () => evmNetwork,
+        value: EVM_ADDRESS_VITALIK_EXAMPLE,
+        sides: ['from', 'to'],
+        singleSideParams: ['from_address', 'to_address'],
+    },
+    {
+        chain: 'SVM',
+        path: '/v1/svm/transfers',
+        requires: () => hasSvmTransfers,
+        network: () => svmNetwork,
+        value: SVM_TOKEN_ACCOUNT_PUMP_EXAMPLE,
+        sides: ['source', 'destination'],
+        singleSideParams: ['source', 'destination'],
+    },
+] as const;
+
 async function fetchRoute(path: string) {
     const response = await app.request(path);
     const body = await response.json();
@@ -682,6 +712,36 @@ describe.skipIf(!DB_TESTS)('SQL queries', () => {
                 }
             });
         }
+    }
+
+    // --- `address` matches either side of a transfer ---
+    for (const routeCase of ADDRESS_FILTER_ROUTE_CASES) {
+        it(`GET ${routeCase.path} address filter matches either side, once per row, on ${routeCase.chain}`, async () => {
+            if (!routeCase.requires()) return;
+            const [first, second] = routeCase.sides;
+            const base = `${routeCase.path}?network=${routeCase.network()}`;
+            const value = encodeURIComponent(routeCase.value);
+
+            // Newest single-side rows first: data only grows newer, so the address result fetched after them
+            // must be at least as new as both. Searching only one side fails this when the other side is newer.
+            const single = await Promise.all(
+                routeCase.singleSideParams.map(async (param) => {
+                    const res = await fetchRoute(`${base}&${param}=${value}&limit=1`);
+                    expect(res.response.status).toBe(200);
+                    return (res.body.data as { timestamp: number }[])[0]?.timestamp ?? 0;
+                })
+            );
+
+            const { response, body } = await fetchRoute(`${base}&address=${value}&limit=20`);
+            expect(response.status).toBe(200);
+            expect(body.data).toBeArray();
+            expect(body.data.length).toBeGreaterThan(0);
+
+            const rows = body.data as Record<string, unknown>[];
+            for (const row of rows) expect([row[first], row[second]]).toContain(routeCase.value);
+            expect(new Set(rows.map((row) => JSON.stringify(row))).size).toBe(rows.length);
+            expect((rows[0] as { timestamp: number }).timestamp).toBeGreaterThanOrEqual(Math.max(...single));
+        });
     }
 
     // --- Polymarket ---

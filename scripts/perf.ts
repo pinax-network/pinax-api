@@ -336,17 +336,26 @@ const PERF_ROUTES: PerfRoute[] = [
     ...filterVariants('/v1/evm/transfers', 'evm', ['transfers'], {
         transaction_id: (n) => getEvmExamples(n).transferTx,
         contract: (n) => getEvmExamples(n).contract,
+        address: (n) => getEvmExamples(n).fromAddress,
         from_address: (n) => getEvmExamples(n).fromAddress,
         to_address: (n) => getEvmExamples(n).toAddress,
     }),
     ...timeBlockVariants('/v1/evm/transfers', 'evm', ['transfers'], (n) => `contract=${getEvmExamples(n).contract}`),
     { path: '/v1/evm/transfers/native', chain: 'evm', params: '', requires: ['transfers'] },
+    ...filterVariants('/v1/evm/transfers/native', 'evm', ['transfers'], {
+        address: (n) => getEvmExamples(n).fromAddress,
+        from_address: (n) => getEvmExamples(n).fromAddress,
+        to_address: (n) => getEvmExamples(n).fromAddress,
+    }),
     // SVM Transfers
     ...timeBlockVariants('/v1/svm/transfers', 'svm', ['transfers']),
     ...filterVariants('/v1/svm/transfers', 'svm', ['transfers'], {
         signature: SVM_TRANSACTION_TRANSFER_EXAMPLE,
         mint: SVM_MINT_WSOL_EXAMPLE,
         authority: SVM_OWNER_USER_EXAMPLE,
+        address: SVM_TOKEN_ACCOUNT_PUMP_EXAMPLE,
+        source: SVM_TOKEN_ACCOUNT_PUMP_EXAMPLE,
+        destination: SVM_TOKEN_ACCOUNT_PUMP_EXAMPLE,
     }),
     ...timeBlockVariants('/v1/svm/transfers', 'svm', ['transfers'], `mint=${SVM_MINT_WSOL_EXAMPLE}`),
     // EVM Holders

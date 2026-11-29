@@ -163,8 +163,10 @@ Ethereum and compatible chains (Ethereum, Base, BSC, Polygon, Arbitrum, …).
 
 | Endpoint | Required | Optional |
 |----------|----------|----------|
-| `GET /v1/evm/transfers` | `network` | `transaction_id`, `contract`, `from_address`, `to_address`, `start_time`, `end_time`, `start_block`, `end_block` |
-| `GET /v1/evm/transfers/native` | `network` | `transaction_id`, `from_address`, `to_address`, `start_time`, `end_time`, `start_block`, `end_block` |
+| `GET /v1/evm/transfers` | `network` | `transaction_id`, `contract`, `address`, `from_address`, `to_address`, `start_time`, `end_time`, `start_block`, `end_block` |
+| `GET /v1/evm/transfers/native` | `network` | `transaction_id`, `address`, `from_address`, `to_address`, `start_time`, `end_time`, `start_block`, `end_block` |
+
+`address` matches the sender or the receiver (`from` OR `to`), so one call returns every transfer touching a wallet; a self-transfer appears once. Combined with `from_address` or `to_address` it is AND: `address=A&from_address=B` returns the transfers from `B` to `A`.
 
 ### Holders
 
@@ -223,8 +225,10 @@ Solana Virtual Machine chains.
 
 | Endpoint | Required | Optional |
 |----------|----------|----------|
-| `GET /v1/svm/transfers` | `network` | `signature`, `source`, `destination`, `authority`, `mint`, `program_id`, `start_time`, `end_time`, `start_block`, `end_block` |
-| `GET /v1/svm/transfers/native` | `network` | `signature`, `source`, `destination`, `start_time`, `end_time`, `start_block`, `end_block` |
+| `GET /v1/svm/transfers` | `network` | `signature`, `address`, `source`, `destination`, `authority`, `mint`, `program_id`, `fee_payer`, `signer`, `start_time`, `end_time`, `start_block`, `end_block` |
+| `GET /v1/svm/transfers/native` | `network` | `signature`, `address`, `source`, `destination`, `fee_payer`, `signer`, `start_time`, `end_time`, `start_block`, `end_block` |
+
+`address` matches `source` OR `destination`; a self-transfer appears once, and combined with `source` or `destination` it is AND. On `/v1/svm/transfers` these are SPL token accounts, not the owner wallet: pass each of the wallet's token accounts (batched) to cover all of its tokens. On `/v1/svm/transfers/native` they are the SOL accounts themselves.
 
 ### Holders
 

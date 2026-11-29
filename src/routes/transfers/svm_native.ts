@@ -13,6 +13,7 @@ import {
     svmNetworkIdSchema,
     svmTokenAccountSchema,
     svmTransactionSchema,
+    svmTransferAccountSchema,
     timestampSchema,
 } from '../../types/zod.js';
 import { validatorHook, withErrorResponses } from '../../utils.js';
@@ -28,7 +29,12 @@ const querySchema = createQuerySchema({
         optional: true,
         meta: { example: '5wzpiQF3tjfyk94V7vpwVSeFBvZk8B7mNXEsBdKcX2cAkgY2m7xFQQ4eas7GHEqVdPHgKc1dJoak89hQP2JwMPjK' },
     },
-    // address: { schema: svmTokenAccountSchema, batched: true, default: '' },
+    address: {
+        schema: svmTransferAccountSchema,
+        batched: true,
+        optional: true,
+        meta: { example: 'BMnT51N4iSNhWU5PyFFgWwFvN1jgaiiDr9ZHgnkm3iLJ' },
+    },
     source: {
         schema: svmTokenAccountSchema,
         batched: true,
