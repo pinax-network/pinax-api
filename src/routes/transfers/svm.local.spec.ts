@@ -26,6 +26,26 @@ INSERT INTO transfers.transfers
            'authority', [], if(n % 3 = 0, 'source-x', 'source-y'), 'destination',
            1000000000, if(n % 2 = 0, 'mint-a', 'mint-b'), NULL
     FROM (SELECT number AS n FROM numbers(12));
+-- Token account 'acct-w' on both sides (mint-c): sends, receives, a self-transfer, and a minute where it does both.
+INSERT INTO transfers.transfers (block_num, timestamp, transaction_index, instruction_index, stack_height, signature,
+    fee_payer, signer, signers, fee, compute_units_consumed, program_id, authority, multisig_authority, source, destination,
+    amount, mint, decimals)
+    SELECT block_num, toDateTime(ts, 'UTC'), 0, 0, 1, sig, 'payer', 'payer', ['payer'], 5000, 1000, 'program', 'authority', [],
+           src, dst, 1000000000, 'mint-c', NULL
+    FROM VALUES('block_num UInt32, ts String, sig String, src String, dst String',
+        (200, '2026-09-02 00:00:00', 'w-sent', 'acct-w', 'acct-p'),
+        (201, '2026-09-02 00:01:00', 'w-received', 'acct-q', 'acct-w'),
+        (202, '2026-09-02 00:02:00', 'w-self', 'acct-w', 'acct-w'),
+        (203, '2026-09-02 00:03:00', 'unrelated', 'acct-p', 'acct-q'),
+        (204, '2026-09-02 00:04:00', 'w-both-sent', 'acct-w', 'acct-q'),
+        (205, '2026-09-02 00:04:10', 'w-both-received', 'acct-q', 'acct-w'));
+-- Token account 'acct-v': one mint-d transfer, then 10 newer minutes where it sends AND receives mint-e only.
+INSERT INTO transfers.transfers (block_num, timestamp, transaction_index, instruction_index, stack_height, signature,
+    fee_payer, signer, signers, fee, compute_units_consumed, program_id, authority, multisig_authority, source, destination,
+    amount, mint, decimals)
+    SELECT 300 + n, ts, 0, 0, 1, concat('v-', toString(n)), 'payer', 'payer', ['payer'], 5000, 1000, 'program', 'authority', [],
+           if(n % 2 = 0, 'acct-v', 'acct-z'), if(n % 2 = 0, 'acct-z', 'acct-v'), 1000000000, if(n = 0, 'mint-d', 'mint-e'), NULL
+    FROM (SELECT number AS n, toDateTime('2026-09-03 00:00:00', 'UTC') + intDiv(number + 1, 2) * 60 + number AS ts FROM numbers(21));
 INSERT INTO meta.metadata VALUES ('mint-a','Token A','AAA','',now()),('mint-b','Token B','BBB','',now());
 INSERT INTO accounts.decimals_state VALUES ('mint-a',6),('mint-b',9);
 `;
@@ -45,6 +65,7 @@ function run(params: Record<string, string> = {}): Transfer[] {
         db_accounts: 'accounts',
         network: 'solana',
         signature: '[]',
+        address: '[]',
         source: '[]',
         destination: '[]',
         mint: '[]',
@@ -91,6 +112,39 @@ describe.skipIf(!clickhouse)('SVM transfers on local tables', () => {
             ['BBB', 9],
             ['AAA', 6],
         ]);
+    });
+
+    it('matches address as source or destination in one response, newest first', () => {
+        expect(signatures(run({ address: "['acct-w']" }))).toEqual([
+            'w-both-received',
+            'w-both-sent',
+            'w-self',
+            'w-received',
+            'w-sent',
+        ]);
+    });
+
+    it('returns a self-transfer once', () => {
+        expect(signatures(run({ address: "['acct-w']" })).filter((sig) => sig === 'w-self')).toEqual(['w-self']);
+    });
+
+    it('combines address with source or destination as AND', () => {
+        expect(signatures(run({ address: "['acct-w']", source: "['acct-q']" }))).toEqual([
+            'w-both-received',
+            'w-received',
+        ]);
+        expect(signatures(run({ address: "['acct-w']", destination: "['acct-w']" }))).toEqual([
+            'w-both-received',
+            'w-self',
+            'w-received',
+        ]);
+        expect(signatures(run({ address: "['acct-w']", source: "['acct-p']" }))).toEqual([]);
+    });
+
+    // Each candidate minute must count once for `address`: counted once per side, the 10 newer minutes where
+    // 'acct-v' sends and receives mint-e would pass `count() >= 2` for address + mint and fill the 10-minute cap.
+    it('counts a minute once for address when the account is on both sides', () => {
+        expect(signatures(run({ address: "['acct-v']", mint: "['mint-d']", limit: '1' }))).toEqual(['v-0']);
     });
 
     it('paginates and intersects several filters', () => {

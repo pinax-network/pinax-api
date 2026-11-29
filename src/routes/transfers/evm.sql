@@ -4,6 +4,7 @@ active_filters AS
 (
     SELECT
         toUInt8(notEmpty({transaction_id:Array(String)})) +
+        toUInt8(notEmpty({address:Array(String)})) +
         toUInt8(notEmpty({from_address:Array(String)})) +
         toUInt8(notEmpty({to_address:Array(String)})) +
         toUInt8(notEmpty({contract:Array(String)}))
@@ -12,6 +13,33 @@ active_filters AS
 /* 2) Union minutes from only active filters */
 minutes_union AS
 (
+    /*
+        `address` (sender OR receiver) is ONE active filter. Its minutes are the union of the
+        from-direction lookup (prj_from_by_minute) and the to-direction lookup (prj_to_by_minute),
+        de-duplicated by the outer GROUP BY so a minute where the wallet both sends and receives
+        counts once against `n` in filtered_minutes. Each inner branch filters a single column,
+        so each one is still answered by its own projection: a `from IN x OR to IN x` lookup, or
+        a NFT-style `AND from NOT IN x` guard on the to-branch, would match neither projection.
+    */
+    SELECT minute
+    FROM
+    (
+        SELECT minute
+        FROM {db_transfers:Identifier}.transfers
+        WHERE (notEmpty({address:Array(String)}) AND `from` IN {address:Array(String)})
+        GROUP BY minute
+
+        UNION ALL
+
+        SELECT minute
+        FROM {db_transfers:Identifier}.transfers
+        WHERE (notEmpty({address:Array(String)}) AND `to` IN {address:Array(String)})
+        GROUP BY minute
+    )
+    GROUP BY minute
+
+    UNION ALL
+
     SELECT minute
     FROM {db_transfers:Identifier}.transfers
     WHERE (notEmpty({from_address:Array(String)}) AND `from` IN {from_address:Array(String)})
@@ -100,6 +128,9 @@ filtered_transfers AS
         AND NOT (isNotNull({end_block:Nullable(UInt64)})   AND timestamp = (SELECT ts FROM end_ts)           AND block_num > {end_block:Nullable(UInt64)})
 
         AND (empty({transaction_id:Array(String)}) OR tx_hash IN {transaction_id:Array(String)})
+        /* Row check only: the minute IN above already narrowed the read to the per-direction minutes.
+           One row is tested once, so a self-transfer (from = to = address) is returned once. */
+        AND (empty({address:Array(String)})       OR `from` IN {address:Array(String)} OR `to` IN {address:Array(String)})
         AND (empty({from_address:Array(String)})  OR `from` IN {from_address:Array(String)})
         AND (empty({to_address:Array(String)})    OR `to` IN {to_address:Array(String)})
         AND (empty({contract:Array(String)})      OR log_address IN {contract:Array(String)})

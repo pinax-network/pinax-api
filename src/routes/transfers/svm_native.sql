@@ -4,6 +4,7 @@ active_filters AS
 (
     SELECT
         toUInt8(notEmpty({signature:Array(String)})) +
+        toUInt8(notEmpty({address:Array(String)})) +
         toUInt8(notEmpty({source:Array(String)})) +
         toUInt8(notEmpty({destination:Array(String)})) +
         toUInt8(notEmpty({fee_payer:Array(String)})) +
@@ -13,6 +14,33 @@ active_filters AS
 /* 2) Union minutes from only active filters */
 minutes_union AS
 (
+    /*
+        `address` (source OR destination) is ONE active filter. Its minutes are the union of the
+        source lookup (prj_source_by_minute) and the destination lookup (prj_destination_by_minute),
+        de-duplicated by the outer GROUP BY so a minute where the account is on both sides counts
+        once against `n` in filtered_minutes. Each inner branch filters a single column, so each one
+        is still answered by its own projection: a `source IN x OR destination IN x` lookup would
+        match neither projection and scan the table.
+    */
+    SELECT minute
+    FROM
+    (
+        SELECT minute
+        FROM {db_transfers:Identifier}.native_transfers
+        WHERE (notEmpty({address:Array(String)}) AND source IN {address:Array(String)})
+        GROUP BY minute
+
+        UNION ALL
+
+        SELECT minute
+        FROM {db_transfers:Identifier}.native_transfers
+        WHERE (notEmpty({address:Array(String)}) AND destination IN {address:Array(String)})
+        GROUP BY minute
+    )
+    GROUP BY minute
+
+    UNION ALL
+
     SELECT minute
     FROM {db_transfers:Identifier}.native_transfers
     WHERE (notEmpty({source:Array(String)}) AND source IN {source:Array(String)})
@@ -119,6 +147,9 @@ filtered_transfers AS
 
         /* Apply filters */
         AND (empty({signature:Array(String)}) OR signature IN {signature:Array(String)})
+        /* Row check only: the minute IN above already narrowed the read to the per-side minutes.
+           One row is tested once, so a self-transfer (source = destination = address) is returned once. */
+        AND (empty({address:Array(String)}) OR source IN {address:Array(String)} OR destination IN {address:Array(String)})
         AND (empty({source:Array(String)}) OR source IN {source:Array(String)})
         AND (empty({destination:Array(String)}) OR destination IN {destination:Array(String)})
         AND (empty({fee_payer:Array(String)}) OR fee_payer IN {fee_payer:Array(String)})
