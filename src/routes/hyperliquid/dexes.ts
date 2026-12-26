@@ -3,7 +3,7 @@ import { describeRoute, resolver } from 'hono-openapi';
 import { z } from 'zod';
 import { config } from '../../config.js';
 import { handleUsageQueryError, makeUsageQueryJson } from '../../handleQuery.js';
-import { apiUsageResponseSchema, hyperliquidDexIdSchema } from '../../types/zod.js';
+import { apiUsageResponseSchema } from '../../types/zod.js';
 import { withErrorResponses } from '../../utils.js';
 
 import baseQuery from './dexes.sql' with { type: 'text' };
@@ -11,7 +11,8 @@ import baseQuery from './dexes.sql' with { type: 'text' };
 const responseSchema = apiUsageResponseSchema.extend({
     data: z.array(
         z.object({
-            dex: hyperliquidDexIdSchema,
+            // Not the `dex` filter enum: this lists the live venues, which can include ones the enum lacks.
+            dex: z.string(),
             assets: z.number().int(),
             volume_24h: z.number(),
             trades_24h: z.number().int(),

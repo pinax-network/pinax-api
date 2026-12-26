@@ -941,8 +941,21 @@ export const userLookbackIntervalSchema = z
 // catches typos. Outcome markets (`#N` coins) are deliberately NOT a valid
 // `dex` value here — they go through the dedicated `/v1/hyperliquid/outcomes/*`
 // family. Call `/v1/hyperliquid/dexes` for the live set; bump this enum when
-// a new builder DEX lands.
-const hyperliquidDexValues = ['perps', 'spot', 'xyz', 'cash', 'km', 'hyna', 'flx', 'vntl', 'para'] as const;
+// a new builder DEX lands. That route's response types `dex` as a plain string,
+// so a DEX missing here can't make strict clients (MCP) reject the live list.
+const hyperliquidDexValues = [
+    'perps',
+    'spot',
+    'xyz',
+    'cash',
+    'km',
+    'hyna',
+    'flx',
+    'vntl',
+    'para',
+    'io',
+    'mkts',
+] as const;
 export const hyperliquidDexIdSchema = z.enum(hyperliquidDexValues).meta({
     type: 'string',
     enum: hyperliquidDexValues,
