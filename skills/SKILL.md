@@ -27,13 +27,14 @@ All responses are JSON: `{ "data": [...], ... }` for data endpoints, or a top-le
 
 ## Authentication
 
-Most endpoints require a **Bearer token** from [The Graph Market](https://thegraph.market):
+Most endpoints require a Pinax API key. Create one at <https://app.pinax.network/keys>, or ask the user for theirs if none is set. Keep it in an environment variable, never in code or output, and send it in the `X-Api-Key` header:
 
-```
-Authorization: Bearer <your-token>
+```bash
+curl "https://api.pinax.network/v1/evm/tokens?network=mainnet&contract=0xdAC17F958D2ee523a2206206994597C13D831ec7" \
+  -H "X-Api-Key: $PINAX_API_KEY"
 ```
 
-An `X-Api-Key: <your-api-key>` header is accepted as an alternative.
+A JWT from the same page also works as `Authorization: Bearer <jwt>`. Use a JWT rather than the API key in code that runs in a browser.
 
 **Unauthenticated endpoints** (no header required, no usage charge):
 - `GET /llms.txt`
