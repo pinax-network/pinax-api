@@ -34,7 +34,7 @@ curl "https://api.pinax.network/v1/evm/tokens?network=mainnet&contract=0xdAC17F9
   -H "X-Api-Key: $PINAX_API_KEY"
 ```
 
-A JWT from the same page, or one issued by [The Graph Market](https://thegraph.market), also works as `Authorization: Bearer <jwt>`. Use a JWT rather than the API key in code that runs in a browser.
+A JWT from the same page also works as `Authorization: Bearer <jwt>`. Use a JWT rather than the API key in code that runs in a browser.
 
 **Unauthenticated endpoints** (no header required, no usage charge):
 - `GET /llms.txt`
