@@ -301,7 +301,7 @@ The API relies on Substreams data pipelines to populate the ClickHouse database.
 
 ## Authentication
 
-The API uses Bearer token authentication. For the live endpoint (`https://api.pinax.network`), you can get your API token at [The Graph Market](https://thegraph.market).
+The live endpoint (`https://api.pinax.network`) accepts a Pinax API key in the `X-Api-Key` header or a JWT as a Bearer token. Get either at [app.pinax.network/keys](https://app.pinax.network/keys). JWTs issued by [The Graph Market](https://thegraph.market) also work.
 Head over <https://app.pinax.network/help#authentication> for more information.
 
 For x402 clients, payment enforcement, verification, settlement, and metering are handled by the proxy layer before requests reach this API server. The API server exposes discovery metadata at `GET /.well-known/x402` and keeps request handling independent from x402 payment verification.

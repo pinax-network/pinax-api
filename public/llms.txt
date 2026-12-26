@@ -3,7 +3,7 @@
 > Real-time Token API, prediction market, and perp exchange data.
 
 - Base URL: https://api.pinax.network
-- Most endpoints require `Authorization: Bearer <token>` from The Graph Market, or `X-Api-Key`.
+- Most endpoints require a Pinax API key from https://app.pinax.network/keys in the `X-Api-Key` header, or a JWT as `Authorization: Bearer <jwt>`.
 - Network support is configuration-driven — call `GET /v1/networks` first to see what's indexed.
 
 ## Core references
