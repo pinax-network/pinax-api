@@ -31,3 +31,15 @@ describe('normalizeSQL', () => {
         expect(normalizeSQL('')).toBe('');
     });
 });
+
+describe('route queries', () => {
+    // normalizeSQL folds a query into one line, so a `--` comment would hide everything after it.
+    test('should not contain line comments', async () => {
+        const withLineComments: string[] = [];
+        for await (const path of new Bun.Glob('src/**/*.sql').scan('.')) {
+            const withoutBlockComments = (await Bun.file(path).text()).replace(/\/\*[\s\S]*?\*\//g, '');
+            if (withoutBlockComments.includes('--')) withLineComments.push(path);
+        }
+        expect(withLineComments).toEqual([]);
+    });
+});
