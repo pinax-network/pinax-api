@@ -1,10 +1,12 @@
 WITH
     market_aggs AS (
         SELECT
-            dex_from_coin(coin)                     AS dex,
-            uniqExact(coin)                         AS assets,
-            sum(side_buy_volume + side_ask_volume)  AS volume_24h,
-            sum(transactions)                       AS trades_24h
+            dex_from_coin(coin)                        AS dex,
+            uniqExact(coin)                            AS assets,
+            -- Taker side only, as in markets.sql: every trade writes a BID and an ASK fill,
+            -- so summing side_buy_volume and side_ask_volume counts it twice.
+            sum(taker_buy_volume + taker_sell_volume)  AS volume_24h,
+            sum(transactions)                          AS trades_24h
         FROM {db_hypercore:Identifier}.state_ohlcv_fills
         WHERE interval_min = 60
           AND timestamp >= now() - INTERVAL 24 HOUR
