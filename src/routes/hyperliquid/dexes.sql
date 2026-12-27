@@ -3,8 +3,7 @@ WITH
         SELECT
             dex_from_coin(coin)                        AS dex,
             uniqExact(coin)                            AS assets,
-            -- Taker side only, as in markets.sql: every trade writes a BID and an ASK fill,
-            -- so summing side_buy_volume and side_ask_volume counts it twice.
+            /* taker side only: each trade is stored as a BID and an ASK fill */
             sum(taker_buy_volume + taker_sell_volume)  AS volume_24h,
             sum(transactions)                          AS trades_24h
         FROM {db_hypercore:Identifier}.state_ohlcv_fills
